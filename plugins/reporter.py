@@ -1,5 +1,4 @@
 from docx import Document
-from docx.shared import Inches
 
 try:
     import __builtin__ as bi
@@ -40,16 +39,19 @@ class ReportGenerator:
         bi.document.add_picture(imglocation)
 
     def addtable(self, data, rows, cols):
-        table = bi.document.add_table(rows=rows, cols=cols)
-        hdr_cells = table.rows[0].cells
-        hdr_cells[0].text = 'Qty'
-        hdr_cells[1].text = 'Id'
-        hdr_cells[2].text = 'Desc'
-        for qty, id, desc in data:
-            row_cells = table.add_row().cells
-            row_cells[0].text = str(qty)
-            row_cells[1].text = id
-            row_cells[2].text = desc
+        """Render a Qty/Id/Desc table; rows includes the header."""
+        if rows < 1 or cols < 3:
+            raise ValueError("Table requires at least one row and three columns.")
+        # Validate records before mutating the document.
+        records = [tuple(record) for record in data]
+        if any(len(record) != 3 for record in records):
+            raise ValueError("Each table record must contain Qty, Id and Desc.")
+        table = bi.document.add_table(rows=max(rows, len(records) + 1), cols=cols)
+        for cell, title in zip(table.rows[0].cells, ("Qty", "Id", "Desc")):
+            cell.text = title
+        for index, record in enumerate(records, start=1):
+            for cell, value in zip(table.rows[index].cells, record):
+                cell.text = "" if value is None else str(value)
 
     def addlinebrk(self):
         bi.document.add_page_break()

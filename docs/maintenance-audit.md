@@ -45,3 +45,7 @@ Updated direct VIN decoding and model-year search in `plugins/plate.py`: disting
 ## Vehicle CLI follow-up
 
 Verified commit 756c676 passed both static and mocked runtime tests in Actions run 49079419401. The vehicle submenu now uses a loop rather than recursive calls and handles invalid selections and EOF. The state and plate prompts can be cancelled. Network failures no longer print a misleading additional empty-result message. Plate/VIN pairings are explicitly identified as user-supplied and unverified; no plate-to-VIN provider was added. Five further runtime tests cover these changes. The original four vehicle menu options remain.
+
+## Report formatting follow-up
+
+Verified Actions run 49079603049 passed all five static matrix jobs and the mocked runtime job for commit fdadf6f. NHTSA official documentation confirms VIN decoding and make/year model search endpoints; an attempted direct model endpoint fetch was unavailable in the browsing environment, so live API availability is not established. Fixed generic DOCX table construction: reuse preallocated rows, grow as needed, render numeric and null values safely, and validate dimensions and record length before modifying the document. Added five synthetic inventory-only tests, including saving and reopening a DOCX. No personal-record collection, export scope or provider integration was expanded. New test results pending at commit time.

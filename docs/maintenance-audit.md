@@ -20,3 +20,9 @@ Static review of the main branch at 41b2a74320407959181f9a1434883dfb40fb517a. No
 Use synthetic fixtures for tests. Never submit personal identifiers to providers for smoke tests. Do not log credentials, personal records or identifiers. Prefer official, authorized interfaces and stop on access denial or rate limits. For a privacy-preserving redesign, restrict scope to authorized organizational assets and consent-based self-audits, minimize stored data, and define deletion and retention requirements.
 
 The checker only detects syntax failures and missing relative file targets in Markdown and HTML image references. It is not a security scanner, runtime test, or external link verifier.
+
+## Second pass
+
+- Git tree inspection confirmed all three relative README file targets exist: banner, maintenance audit and license.
+- Added five synthetic regression tests for the offline checker, including malformed Python and missing documentation links.
+- Added an offline GitHub Actions matrix for Python 3.10 through 3.14. It does not install application dependencies or import lookup modules. Passing checks establish syntax and local documentation-link validity only, not runtime or provider availability.

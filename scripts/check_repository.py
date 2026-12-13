@@ -29,9 +29,18 @@ def main():
             failures.append(f"{path.relative_to(ROOT)}: {exc}")
     links = 0
     for path in paths("*.md"):
-        for match in LINK.finditer(path.read_text(encoding="utf-8")):
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (UnicodeError, OSError) as exc:
+            failures.append(f"{path.relative_to(ROOT)}: unreadable documentation: {exc}")
+            continue
+        for match in LINK.finditer(content):
             target = match.group(1) or match.group(2)
-            url = urlsplit(target)
+            try:
+                url = urlsplit(target)
+            except ValueError:
+                failures.append(f"{path.relative_to(ROOT)}: malformed URL")
+                continue
             if url.scheme or url.netloc or not url.path or url.path.startswith("/"):
                 continue
             links += 1

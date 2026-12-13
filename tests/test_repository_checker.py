@@ -53,6 +53,23 @@ class RepositoryCheckerTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(errors, "")
 
+    def test_malformed_url(self):
+        result, _, errors = self.run_fixture({
+            "README.md": "[Malformed](https://[invalid)\n",
+        })
+        self.assertEqual(result, 1)
+        self.assertIn("malformed URL", errors)
+
+    def test_invalid_utf8_documentation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_bytes(b"\xff")
+            stderr = io.StringIO()
+            with patch.object(check_repository, "ROOT", root):
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(check_repository.main(), 1)
+            self.assertIn("unreadable documentation", stderr.getvalue())
+
     def test_skip_external_links_and_venv(self):
         result, output, _ = self.run_fixture({
             "README.md": "[External](https://example.com/)\n[Anchor](#intro)",

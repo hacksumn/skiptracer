@@ -13,7 +13,7 @@ Static review of the main branch at 41b2a74320407959181f9a1434883dfb40fb517a. No
 | Recursive menus, broad exception handlers, shared global state | Not addressed |
 | HTTP response status handling and access controls | Not addressed; avoid retrying denied access or bypassing restrictions |
 | External provider URLs and service behavior | Not tested |
-| Offline syntax and local Markdown links | Added static checker; actual repository-wide execution pending |
+| Offline syntax and local Markdown links | Previous branch commit passed checks on Python 3.10–3.14 |
 
 ## Responsible maintenance
 
@@ -26,3 +26,10 @@ The checker only detects syntax failures and missing relative file targets in Ma
 - Git tree inspection confirmed all three relative README file targets exist: banner, maintenance audit and license.
 - Added five synthetic regression tests for the offline checker, including malformed Python and missing documentation links.
 - Added an offline GitHub Actions matrix for Python 3.10 through 3.14. It does not install application dependencies or import lookup modules. Passing checks establish syntax and local documentation-link validity only, not runtime or provider availability.
+
+## Third pass
+
+- Verified both completed Actions runs for commit 09059a8. The five Python matrix jobs passed in run 49071830537.
+- Prevented malformed URLs and invalid UTF-8 documentation from crashing the checker; added two regression tests.
+- Added Docker build-context exclusions for local credentials, virtual environments, caches, IDE metadata and generated reports. These exclusions do not remove files from the working tree or redact secrets already present in older images or Git history.
+- Added a separate dependency vulnerability audit workflow. Its result is not yet known; dependency versions remain unchanged pending audit findings.

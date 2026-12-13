@@ -1,0 +1,27 @@
+# Keep local secrets and research artifacts out of Docker build contexts.
+.git
+.github
+.idea
+.vscode
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+**/*.pem
+**/*.key
+*.docx
+**/*.docx
+*.log
+**/*.log
+.venv
+venv
+env
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+.coverage
+build
+dist

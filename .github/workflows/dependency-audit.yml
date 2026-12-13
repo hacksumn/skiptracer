@@ -1,0 +1,25 @@
+name: Dependency vulnerability audit
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "25 9 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install audit utility
+        run: python -m pip install pip-audit
+      - name: Check declared dependencies for known vulnerabilities
+        run: python -m pip_audit -r requirements.txt

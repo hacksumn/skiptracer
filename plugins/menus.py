@@ -130,10 +130,7 @@ All modules use free public APIs or public-facing web sources.
             for header in bi.outdata.keys():
                 ReportGenerator().addheader(str(header), 1)
                 def sorttype(feed):
-                    try:
-                        feed = eval(str(json.dumps(feed)))
-                    except Exception:
-                        pass
+                    # Treat report content as data; never evaluate it as Python.
                     try:
                         if isinstance(feed, dict):
                             for k in feed.keys():

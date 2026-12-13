@@ -1,0 +1,22 @@
+# Maintenance audit
+
+## Scope
+
+Static review of the main branch at 41b2a74320407959181f9a1434883dfb40fb517a. No private-person searches or provider requests were performed.
+
+| Finding | Status |
+| --- | --- |
+| Report uses Python eval on serialized data | Removed from proposed branch |
+| Generated DOCX and local environment files could be accidentally tracked | Added ignore rules; already tracked files are not removed |
+| Docker instructions point to an unverified third-party image | Removed the unverified commands |
+| Provider pricing, authentication and availability claims | Unverified; documentation warning added |
+| Recursive menus, broad exception handlers, shared global state | Not addressed |
+| HTTP response status handling and access controls | Not addressed; avoid retrying denied access or bypassing restrictions |
+| External provider URLs and service behavior | Not tested |
+| Offline syntax and local Markdown links | Added static checker; actual repository-wide execution pending |
+
+## Responsible maintenance
+
+Use synthetic fixtures for tests. Never submit personal identifiers to providers for smoke tests. Do not log credentials, personal records or identifiers. Prefer official, authorized interfaces and stop on access denial or rate limits. For a privacy-preserving redesign, restrict scope to authorized organizational assets and consent-based self-audits, minimize stored data, and define deletion and retention requirements.
+
+The checker only detects syntax failures and missing relative file targets in Markdown and HTML image references. It is not a security scanner, runtime test, or external link verifier.

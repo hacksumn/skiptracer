@@ -21,21 +21,11 @@ from plugins.ip_lookup import IPLookup
 from plugins.whois_lookup import WhoisLookup
 import json
 import os
-import sys
-import signal
 
 try:
     import __builtin__ as bi
 except ImportError:
     import builtins as bi
-
-
-def signal_handler(sig, frame):
-    print("")
-    sys.exit(0)
-
-
-signal.signal(signal.SIGINT, signal_handler)
 
 
 class menus():
@@ -87,41 +77,32 @@ All modules use free public APIs or public-facing web sources.
                        and more. Tinder/Bumble/3Fun are mobile-only. [FREE, no key]
 """)
             input("\nPress ENTER to continue")
-            self.intromenu()
         except Exception as e:
             print("Help failed: %s" % e)
 
     def intromenu(self):
-        bi.search_string = None
-        bi.lookup = None
-        Logo().banner()
-        print(" [{}!{}] {}Lookup menu:{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
-        print('\t[{}1{}] {}Email{}      - {}Search by email address{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}2{}] {}Username{}   - {}Search by screen name / alias{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}3{}] {}Phone{}      - {}Search by telephone number{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}4{}] {}Domain/IP{}  - {}WHOIS, subdomains, IP geolocation + Shodan{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}5{}] {}Plate{}      - {}License plate / VIN decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}6{}] {}Dating{}     - {}Search 38 dating platforms by username{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}7{}] {}People{}     - {}Search by real name — address, age, aliases{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}8{}] {}Help{}       - {}Usage and module details{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}88{}] {}Report{}    - {}Generate DOCX report from session data{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}99{}] {}Exit{}      - {}Quit{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        try:
-            gselect = int(input("\n[{}!{}] {}Select: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)))
-        except Exception:
-            self.intromenu()
-            return
-        if gselect == 99:
-            sys.exit(0)
+        from plugins.menu_loop import run_menu
+
+        def render():
+            bi.search_string = None
+            bi.lookup = None
+            Logo().banner()
+            print(" [{}!{}] {}Lookup menu:{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
+            print('\t[{}1{}] {}Email{}      - {}Search by email address{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}2{}] {}Username{}   - {}Search by screen name / alias{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}3{}] {}Phone{}      - {}Search by telephone number{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}4{}] {}Domain/IP{}  - {}WHOIS, subdomains, IP geolocation + Shodan{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}5{}] {}Plate{}      - {}License plate / VIN decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}6{}] {}Dating{}     - {}Search 38 dating platforms by username{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}7{}] {}People{}     - {}Search by real name — address, age, aliases{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}8{}] {}Help{}       - {}Usage and module details{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}88{}] {}Report{}    - {}Generate DOCX report from session data{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}99{}] {}Exit{}      - {}Quit{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+
         dispatch = {1: self.emailmenu, 2: self.snmenu, 3: self.phonemenu,
                     4: self.domainmenu, 5: self.platemenu, 6: self.datingmenu,
                     7: self.peoplemenu, 8: self.helpmenu, 88: self.repgen}
-        if gselect in dispatch:
-            try:
-                dispatch[gselect]()
-            except Exception:
-                pass
-        self.intromenu()
+        run_menu(render, dispatch, exit_choice=99)
 
     def repgen(self):
         try:

@@ -49,3 +49,7 @@ Verified commit 756c676 passed both static and mocked runtime tests in Actions r
 ## Report formatting follow-up
 
 Verified Actions run 49079603049 passed all five static matrix jobs and the mocked runtime job for commit fdadf6f. NHTSA official documentation confirms VIN decoding and make/year model search endpoints; an attempted direct model endpoint fetch was unavailable in the browsing environment, so live API availability is not established. Fixed generic DOCX table construction: reuse preallocated rows, grow as needed, render numeric and null values safely, and validate dimensions and record length before modifying the document. Added five synthetic inventory-only tests, including saving and reopening a DOCX. No personal-record collection, export scope or provider integration was expanded. New test results pending at commit time.
+
+## Main menu and CLI lifecycle repair
+
+Confirmed commit 805d28f passed the five static matrix jobs and the runtime job in Actions run 49079958001. The main menu now uses a loop, retains existing dispatch entries and returns on EOF; the help menu returns instead of opening another main menu. Invalid choices and operation failures are visible. The entry point no longer initializes global session data, prints a banner or changes signal handlers at import time. Ten synthetic tests cover generic navigation and startup/exit behavior without invoking lookup providers. Existing submenu internals and provider functionality are unchanged. New test results pending at commit time.

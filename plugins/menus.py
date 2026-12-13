@@ -402,35 +402,6 @@ All modules use free public APIs or public-facing web sources.
     # ─────────────────────────────── PLATE ────────────────────────────────
 
     def platemenu(self):
-        os.system('cls' if os.name == 'nt' else 'clear')
-        Logo().banner()
-        print(" [{}!{}] {}Vehicle / VIN lookup{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
-        print('\t[{}1{}] {}Decode VIN{}         - {}Enter any VIN -> full specs via NHTSA [free]{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}2{}] {}Plate + VIN{}         - {}Enter plate+state, then VIN to decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}3{}] {}Model Search{}        - {}All models for a make + year via NHTSA [free]{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}4{}] {}Back{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND))
-        print()
-        print('\t'+bc.CBLU+'Note: '+bc.CEND+bc.CYLW+'Plate-to-VIN requires paid DMV API access. All free sites are'+bc.CEND)
-        print('\t'+bc.CYLW+'      JavaScript-gated or Cloudflare-blocked. The VIN is printed on'+bc.CEND)
-        print('\t'+bc.CYLW+'      the dashboard (driver side), door jamb sticker, or vehicle title.'+bc.CEND)
-        try:
-            gselect = int(input("\n [{}!{}] {}Select: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)))
-        except Exception:
-            self.platemenu()
-            return
-        if gselect == 4:
-            return
-        bi.lookup = 'plate'
-        print()
-        try:
-            if gselect == 1:
-                VinGrabber().decode_vin()
-            elif gselect == 2:
-                plate = input("  [{}!{}] {}Enter plate number: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)).strip()
-                VinGrabber().get_info(plate)
-            elif gselect == 3:
-                VinGrabber().search_models()
-        except Exception as e:
-            print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"Error: {}".format(e)+bc.CEND)
-        input("\nPress ENTER to continue")
-        self.platemenu()
+        from plugins.plate import vehicle_menu
+        return vehicle_menu()
+

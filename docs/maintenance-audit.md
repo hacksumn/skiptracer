@@ -41,3 +41,7 @@ The crt.sh module now normalizes domain inputs, encodes the query using requests
 ## Vehicle specifications repair
 
 Updated direct VIN decoding and model-year search in `plugins/plate.py`: distinguish HTTP/network/JSON failures, handle nullable and numeric fields, reject error-only decode results, normalize direct VIN inputs, encode make names, validate supported model years, and correct the rear automatic braking label. Existing menu entries remain. Automatic plate-to-VIN lookup was not implemented; NHTSA vPIC supplies vehicle specifications, not registration lookup. Ten synthetic runtime tests added. API documentation: https://vpic.nhtsa.dot.gov/api/ . Live requests and new test results remain unverified at commit time.
+
+## Vehicle CLI follow-up
+
+Verified commit 756c676 passed both static and mocked runtime tests in Actions run 49079419401. The vehicle submenu now uses a loop rather than recursive calls and handles invalid selections and EOF. The state and plate prompts can be cancelled. Network failures no longer print a misleading additional empty-result message. Plate/VIN pairings are explicitly identified as user-supplied and unverified; no plate-to-VIN provider was added. Five further runtime tests cover these changes. The original four vehicle menu options remain.

@@ -3,21 +3,19 @@ from __future__ import absolute_import, print_function
 # Vehicle lookup — NHTSA free government API (no key required)
 #
 # Reality of plate-to-VIN:
-#   Every free plate lookup site (faxvin, vindecoderz, etc.) is either:
-#     - JavaScript-gated (requires headless browser)
-#     - Cloudflare-blocked (403)
-#     - Dead (DNS fails / 404)
-#   Real plate-to-VIN lookup requires paid DMV API access (carmd, platescanner, etc.)
-#   OR the vehicle owner to supply the VIN themselves.
+#   vPIC does not resolve a plate to a VIN. This module accepts a VIN supplied
+#   by the vehicle owner and does not verify any plate-to-VIN association.
 #
-# What DOES work (free, no key, instant):
+# Public NHTSA vehicle specification endpoints:
 #   NHTSA VIN Decoder  : full specs from any 17-char VIN
 #   NHTSA Model Search : all models for a given make + year
 #
+import os
 import re
 from urllib.parse import quote
 import requests
 from plugins.colors import BodyColors as bc
+from plugins.banner import Logo
 
 try:
     import __builtin__ as bi
@@ -163,6 +161,8 @@ class VinGrabber:
         print("  ["+bc.CBLU+"~"+bc.CEND+"] "+bc.CYLW+"Querying NHTSA API..."+bc.CEND)
         vehicle = _decode_vin(vin)
 
+        if vehicle is None:
+            return
         if not vehicle:
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"NHTSA returned no data.\n"+bc.CEND)
             return
@@ -187,7 +187,9 @@ class VinGrabber:
 
         while True:
             state = input("  ["+bc.CRED+"!"+bc.CEND+"] "+bc.CYLW +
-                          "State abbreviation [ex: FL, CA, TX]: "+bc.CEND).strip().upper()
+                          "State abbreviation [ex: FL, CA, TX; Enter to cancel]: "+bc.CEND).strip().upper()
+            if not state:
+                return
             if state in US_STATES:
                 break
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"Invalid state."+bc.CEND)
@@ -197,9 +199,9 @@ class VinGrabber:
         print("  ["+bc.CYLW+"!"+bc.CEND+"] "+bc.CRED+"Plate: "+bc.CEND+plate+" / "+state)
         print()
         print("  ["+bc.CBLU+"i"+bc.CEND+"] "+bc.CYLW +
-              "Plate-to-VIN requires paid DMV API access (carmd.com, platescanner.com)"+bc.CEND)
+              "NHTSA does not provide plate-to-VIN lookup."+bc.CEND)
         print("  ["+bc.CBLU+"i"+bc.CEND+"] "+bc.CYLW +
-              "All free plate lookup sites are JavaScript-gated or Cloudflare-blocked."+bc.CEND)
+              "Any plate and VIN pairing entered here is user-supplied, not verified."+bc.CEND)
         print("  ["+bc.CBLU+"i"+bc.CEND+"] "+bc.CYLW +
               "If you have the VIN (found on dashboard, door jamb, or title), enter it below."+bc.CEND)
         print()
@@ -219,12 +221,14 @@ class VinGrabber:
         print("  ["+bc.CBLU+"~"+bc.CEND+"] "+bc.CYLW+"Decoding via NHTSA API..."+bc.CEND)
         vehicle = _decode_vin(vin)
 
+        if vehicle is None:
+            return
         if not vehicle:
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"NHTSA returned no data.\n"+bc.CEND)
             return
 
         result = _print_vehicle(vehicle, plate=plate, state=state, vin=vin)
-        self.info_dict.update({'plate': plate, 'state': state, 'vin': vin, **result})
+        self.info_dict = {'plate': plate, 'state': state, 'vin': vin, **result}
         try:
             bi.outdata['plate_lookup'] = self.info_dict
         except AttributeError:
@@ -275,3 +279,36 @@ class VinGrabber:
         except AttributeError:
             pass
         print()
+
+
+def vehicle_menu():
+    """Iterative vehicle submenu. Retains all four existing options."""
+    while True:
+        os.system("cls" if os.name == "nt" else "clear")
+        Logo().banner()
+        print("Vehicle / VIN lookup")
+        print("  [1] Decode VIN - NHTSA vehicle specifications")
+        print("  [2] Plate + VIN - enter both manually (not a verified pairing)")
+        print("  [3] Model Search - models by make and year")
+        print("  [4] Back")
+        print("NHTSA does not resolve license plates to VINs.")
+        try:
+            choice = input("Select: ").strip()
+            if choice == "4":
+                return
+            if choice not in {"1", "2", "3"}:
+                print("Invalid selection.")
+                continue
+            bi.lookup = "plate"
+            grabber = VinGrabber()
+            if choice == "1":
+                grabber.decode_vin()
+            elif choice == "2":
+                plate = input("Enter plate number (or Enter to cancel): ").strip()
+                if plate:
+                    grabber.get_info(plate)
+            else:
+                grabber.search_models()
+            input("Press ENTER to continue")
+        except EOFError:
+            return

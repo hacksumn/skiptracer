@@ -37,3 +37,7 @@ The checker only detects syntax failures and missing relative file targets in Ma
 ## Certificate Transparency repair
 
 The crt.sh module now normalizes domain inputs, encodes the query using requests parameters, distinguishes HTTP and network failures from empty successful responses, checks JSON response shape, and rejects unrelated certificate names. Existing menu integration and result key are retained. Seven mocked runtime tests cover the module; live provider availability remains unverified. No private-person lookup functionality was modified.
+
+## Vehicle specifications repair
+
+Updated direct VIN decoding and model-year search in `plugins/plate.py`: distinguish HTTP/network/JSON failures, handle nullable and numeric fields, reject error-only decode results, normalize direct VIN inputs, encode make names, validate supported model years, and correct the rear automatic braking label. Existing menu entries remain. Automatic plate-to-VIN lookup was not implemented; NHTSA vPIC supplies vehicle specifications, not registration lookup. Ten synthetic runtime tests added. API documentation: https://vpic.nhtsa.dot.gov/api/ . Live requests and new test results remain unverified at commit time.

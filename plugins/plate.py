@@ -15,6 +15,8 @@ from __future__ import absolute_import, print_function
 #   NHTSA Model Search : all models for a given make + year
 #
 import re
+from urllib.parse import quote
+
 import requests
 from plugins.colors import BodyColors as bc
 
@@ -51,7 +53,7 @@ NHTSA_FIELDS = [
     ('Wheelbase (in)', 'WheelBaseShort'),
     ('ABS',            'ABS'),
     ('Airbags',        'AirBagLocFront'),
-    ('NCAP Safety',    'RearAutomaticEmergencyBraking'),
+    ('Rear Automatic Emergency Braking', 'RearAutomaticEmergencyBraking'),
     ('Error Code',     'ErrorCode'),
     ('Error Text',     'ErrorText'),
 ]
@@ -66,14 +68,49 @@ US_STATES = [
 VIN_RE = re.compile(r'^[A-HJ-NPR-Z0-9]{17}$')
 
 
-def _decode_vin(vin):
-    """Decode a VIN using the NHTSA free API. Returns result dict."""
+class VehicleServiceError(Exception):
+    """The vehicle specifications service did not return a usable response."""
+
+
+def _fetch_results(url, timeout):
     try:
-        resp = requests.get(NHTSA_DECODE_URL.format(vin), timeout=12)
-        data = resp.json()
-        return data.get('Results', [{}])[0]
-    except Exception:
-        return {}
+        response = requests.get(url, timeout=timeout)
+        response.raise_for_status()
+    except requests.Timeout as exc:
+        raise VehicleServiceError("NHTSA request timed out. Try again later.") from exc
+    except requests.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else None
+        message = (
+            "NHTSA is rate-limiting requests. Try again later."
+            if status == 429 else "NHTSA request failed (HTTP {}).".format(status)
+        )
+        raise VehicleServiceError(message) from exc
+    except requests.RequestException as exc:
+        raise VehicleServiceError("Could not connect to NHTSA.") from exc
+
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise VehicleServiceError("NHTSA returned invalid JSON.") from exc
+    if not isinstance(data, dict) or not isinstance(data.get('Results'), list):
+        raise VehicleServiceError("NHTSA returned an unexpected response.")
+    if any(not isinstance(row, dict) for row in data['Results']):
+        raise VehicleServiceError("NHTSA returned an unexpected result.")
+    return data['Results']
+
+
+def _decode_vin(vin):
+    """Decode a user-supplied VIN into manufacturer-reported specs."""
+    vehicles = _fetch_results(NHTSA_DECODE_URL.format(vin), timeout=12)
+    return vehicles[0] if vehicles else {}
+
+
+def _field_text(value):
+    return str(value).strip() if value is not None else ''
+
+
+def _print_service_error(exc):
+    print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+str(exc)+bc.CEND+"\n")
 
 
 def _print_vehicle(vehicle, plate=None, state=None, vin=None):
@@ -88,7 +125,7 @@ def _print_vehicle(vehicle, plate=None, state=None, vin=None):
 
     result = {}
     for label, key in NHTSA_FIELDS:
-        val = vehicle.get(key, '').strip()
+        val = _field_text(vehicle.get(key))
         if not val or val in ('Not Applicable', '0', ''):
             continue
         # Skip error fields unless there's actually an error
@@ -118,13 +155,18 @@ class VinGrabber:
             vin = input("  ["+bc.CRED+"!"+bc.CEND+"] "+bc.CYLW +
                         "Enter 17-character VIN: "+bc.CEND).strip().upper()
 
-        if not VIN_RE.match(vin):
+        vin = vin.strip().upper()
+        if not VIN_RE.fullmatch(vin):
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW +
                   "Invalid VIN format. Must be 17 characters (A-H, J-N, P-Z, 0-9).\n"+bc.CEND)
             return
 
         print("  ["+bc.CBLU+"~"+bc.CEND+"] "+bc.CYLW+"Querying NHTSA API..."+bc.CEND)
-        vehicle = _decode_vin(vin)
+        try:
+            vehicle = _decode_vin(vin)
+        except VehicleServiceError as exc:
+            _print_service_error(exc)
+            return
 
         if not vehicle:
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"NHTSA returned no data.\n"+bc.CEND)
@@ -135,7 +177,7 @@ class VinGrabber:
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"NHTSA could not decode this VIN.\n"+bc.CEND)
             return
 
-        self.info_dict.update({'vin': vin, **result})
+        self.info_dict = {'vin': vin, **result}
         try:
             bi.outdata['plate_lookup'] = self.info_dict
         except AttributeError:
@@ -187,7 +229,7 @@ class VinGrabber:
             return
 
         result = _print_vehicle(vehicle, plate=plate, state=state, vin=vin)
-        self.info_dict.update({'plate': plate, 'state': state, 'vin': vin, **result})
+        self.info_dict = {'plate': plate, 'state': state, 'vin': vin, **result}
         try:
             bi.outdata['plate_lookup'] = self.info_dict
         except AttributeError:
@@ -205,7 +247,7 @@ class VinGrabber:
         year = input("  ["+bc.CRED+"!"+bc.CEND+"] "+bc.CYLW +
                      "Enter model year (e.g. 2021): "+bc.CEND).strip()
 
-        if not make or not year.isdigit():
+        if not make or not re.fullmatch(r'[0-9]{4}', year):
             print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"Invalid input.\n"+bc.CEND)
             return
 
@@ -213,14 +255,12 @@ class VinGrabber:
               "Querying NHTSA for {} {}...".format(year, make)+bc.CEND)
 
         try:
-            resp = requests.get(
-                NHTSA_MODELS_URL.format(requests.utils.quote(make), year),
-                timeout=10
+            models = _fetch_results(
+                NHTSA_MODELS_URL.format(quote(make, safe=''), year),
+                timeout=10,
             )
-            data = resp.json()
-            models = data.get('Results', [])
-        except Exception as e:
-            print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"Request failed: {}\n".format(e)+bc.CEND)
+        except VehicleServiceError as exc:
+            _print_service_error(exc)
             return
 
         if not models:
@@ -231,7 +271,7 @@ class VinGrabber:
         print("  ["+bc.CGRN+"+"+bc.CEND+"] "+bc.CRED +
               "Found {} model(s) for {} {}:\n".format(len(models), year, make.upper())+bc.CEND)
         for m in models:
-            name = m.get('Model_Name', '')
+            name = _field_text(m.get('Model_Name'))
             mid  = m.get('Model_ID', '')
             print("  ["+bc.CGRN+"+"+bc.CEND+"] "+bc.CYLW+name+bc.CEND +
                   (bc.CBLU+" (ID: {})".format(mid)+bc.CEND if mid else ''))

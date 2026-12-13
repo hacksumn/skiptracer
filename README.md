@@ -49,11 +49,7 @@ pip install -r requirements.txt
 
 You can also run Skiptracer inside a Docker container:
 
-```bash
-docker run -it --name skiptracer xshuden/skiptracer 
-# OR (to delete the container when you're done)
-docker run --rm -it --name skiptracer xshuden/skiptracer
-```
+The previous Docker commands referenced an external image whose relationship to this repository has not been verified. Do not assume that image contains this code.
 
 ## 💻 Usage
 
@@ -72,8 +68,14 @@ Skiptracer is intended to be a community-driven application. If you are interest
 *   [x] Complete Python 3 conversion and bug fixes
 *   [ ] Add more API support
 *   [ ] Integrate options for international (non-U.S.) results
-*   [ ] Implement bypass methods for scraping blocks (e.g., headless Selenium)
+*   [ ] Document provider limitations and respect access controls, rate limits, and terms of service
 *   [ ] Open to community ideas!
+
+## Maintenance and responsible use
+
+Provider availability, pricing, authentication requirements, and results are not currently verified. An empty result does not establish that a record does not exist. Use only authorized data and avoid collecting or retaining sensitive personal information. Do not bypass access controls or use this project to track or identify private individuals without permission.
+
+See [Maintenance audit](docs/maintenance-audit.md) for known issues and verification limits. Run `python scripts/check_repository.py` for an offline syntax and local documentation-link check. It does not import or execute plugins or contact third-party services.
 
 ## 📄 License
 

@@ -104,3 +104,9 @@ venv.bak/
 # mypy
 .mypy_cache/
 
+
+# Local secrets and generated reports
+.env.*
+!.env.example
+*.docx
+.idea/

@@ -21,21 +21,11 @@ from plugins.ip_lookup import IPLookup
 from plugins.whois_lookup import WhoisLookup
 import json
 import os
-import sys
-import signal
 
 try:
     import __builtin__ as bi
 except ImportError:
     import builtins as bi
-
-
-def signal_handler(sig, frame):
-    print("")
-    sys.exit(0)
-
-
-signal.signal(signal.SIGINT, signal_handler)
 
 
 class menus():
@@ -87,41 +77,32 @@ All modules use free public APIs or public-facing web sources.
                        and more. Tinder/Bumble/3Fun are mobile-only. [FREE, no key]
 """)
             input("\nPress ENTER to continue")
-            self.intromenu()
         except Exception as e:
             print("Help failed: %s" % e)
 
     def intromenu(self):
-        bi.search_string = None
-        bi.lookup = None
-        Logo().banner()
-        print(" [{}!{}] {}Lookup menu:{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
-        print('\t[{}1{}] {}Email{}      - {}Search by email address{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}2{}] {}Username{}   - {}Search by screen name / alias{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}3{}] {}Phone{}      - {}Search by telephone number{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}4{}] {}Domain/IP{}  - {}WHOIS, subdomains, IP geolocation + Shodan{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}5{}] {}Plate{}      - {}License plate / VIN decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}6{}] {}Dating{}     - {}Search 38 dating platforms by username{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}7{}] {}People{}     - {}Search by real name — address, age, aliases{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}8{}] {}Help{}       - {}Usage and module details{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}88{}] {}Report{}    - {}Generate DOCX report from session data{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}99{}] {}Exit{}      - {}Quit{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        try:
-            gselect = int(input("\n[{}!{}] {}Select: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)))
-        except Exception:
-            self.intromenu()
-            return
-        if gselect == 99:
-            sys.exit(0)
+        from plugins.menu_loop import run_menu
+
+        def render():
+            bi.search_string = None
+            bi.lookup = None
+            Logo().banner()
+            print(" [{}!{}] {}Lookup menu:{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
+            print('\t[{}1{}] {}Email{}      - {}Search by email address{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}2{}] {}Username{}   - {}Search by screen name / alias{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}3{}] {}Phone{}      - {}Search by telephone number{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}4{}] {}Domain/IP{}  - {}WHOIS, subdomains, IP geolocation + Shodan{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}5{}] {}Plate{}      - {}License plate / VIN decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}6{}] {}Dating{}     - {}Search 38 dating platforms by username{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}7{}] {}People{}     - {}Search by real name — address, age, aliases{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}8{}] {}Help{}       - {}Usage and module details{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}88{}] {}Report{}    - {}Generate DOCX report from session data{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+            print('\t[{}99{}] {}Exit{}      - {}Quit{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
+
         dispatch = {1: self.emailmenu, 2: self.snmenu, 3: self.phonemenu,
                     4: self.domainmenu, 5: self.platemenu, 6: self.datingmenu,
                     7: self.peoplemenu, 8: self.helpmenu, 88: self.repgen}
-        if gselect in dispatch:
-            try:
-                dispatch[gselect]()
-            except Exception:
-                pass
-        self.intromenu()
+        run_menu(render, dispatch, exit_choice=99)
 
     def repgen(self):
         try:
@@ -130,10 +111,7 @@ All modules use free public APIs or public-facing web sources.
             for header in bi.outdata.keys():
                 ReportGenerator().addheader(str(header), 1)
                 def sorttype(feed):
-                    try:
-                        feed = eval(str(json.dumps(feed)))
-                    except Exception:
-                        pass
+                    # Treat report content as data; never evaluate it as Python.
                     try:
                         if isinstance(feed, dict):
                             for k in feed.keys():
@@ -405,35 +383,6 @@ All modules use free public APIs or public-facing web sources.
     # ─────────────────────────────── PLATE ────────────────────────────────
 
     def platemenu(self):
-        os.system('cls' if os.name == 'nt' else 'clear')
-        Logo().banner()
-        print(" [{}!{}] {}Vehicle / VIN lookup{}".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND))
-        print('\t[{}1{}] {}Decode VIN{}         - {}Enter any VIN -> full specs via NHTSA [free]{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}2{}] {}Plate + VIN{}         - {}Enter plate+state, then VIN to decode{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}3{}] {}Model Search{}        - {}All models for a make + year via NHTSA [free]{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND, bc.CYLW, bc.CEND))
-        print('\t[{}4{}] {}Back{}'.format(bc.CBLU, bc.CEND, bc.CRED, bc.CEND))
-        print()
-        print('\t'+bc.CBLU+'Note: '+bc.CEND+bc.CYLW+'Plate-to-VIN requires paid DMV API access. All free sites are'+bc.CEND)
-        print('\t'+bc.CYLW+'      JavaScript-gated or Cloudflare-blocked. The VIN is printed on'+bc.CEND)
-        print('\t'+bc.CYLW+'      the dashboard (driver side), door jamb sticker, or vehicle title.'+bc.CEND)
-        try:
-            gselect = int(input("\n [{}!{}] {}Select: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)))
-        except Exception:
-            self.platemenu()
-            return
-        if gselect == 4:
-            return
-        bi.lookup = 'plate'
-        print()
-        try:
-            if gselect == 1:
-                VinGrabber().decode_vin()
-            elif gselect == 2:
-                plate = input("  [{}!{}] {}Enter plate number: {} ".format(bc.CYLW, bc.CEND, bc.CBLU, bc.CEND)).strip()
-                VinGrabber().get_info(plate)
-            elif gselect == 3:
-                VinGrabber().search_models()
-        except Exception as e:
-            print("  ["+bc.CRED+"X"+bc.CEND+"] "+bc.CYLW+"Error: {}".format(e)+bc.CEND)
-        input("\nPress ENTER to continue")
-        self.platemenu()
+        from plugins.plate import vehicle_menu
+        return vehicle_menu()
+

@@ -33,3 +33,7 @@ The checker only detects syntax failures and missing relative file targets in Ma
 - Prevented malformed URLs and invalid UTF-8 documentation from crashing the checker; added two regression tests.
 - Added Docker build-context exclusions for local credentials, virtual environments, caches, IDE metadata and generated reports. These exclusions do not remove files from the working tree or redact secrets already present in older images or Git history.
 - Added a separate dependency vulnerability audit workflow. Its result is not yet known; dependency versions remain unchanged pending audit findings.
+
+## Certificate Transparency repair
+
+The crt.sh module now normalizes domain inputs, encodes the query using requests parameters, distinguishes HTTP and network failures from empty successful responses, checks JSON response shape, and rejects unrelated certificate names. Existing menu integration and result key are retained. Seven mocked runtime tests cover the module; live provider availability remains unverified. No private-person lookup functionality was modified.
